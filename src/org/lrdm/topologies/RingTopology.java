@@ -124,17 +124,6 @@ public class RingTopology extends TopologyStrategy {
 			return; // stops adding additional link, this is to exclude STOPPIMG mirrors
 		}
 
-		/// Relink new final and root to maintain cycle
-		// Find the new final
-		
-		// Assign final mirror -> this would work for stopping which distinguishes stopping mirrors
-		// e.g. numMirror = 9, remove = 3, new final index = 9 - 3 - 1 = 5
-		// [0,1,2,3,4,*5*, 6X, 7X. 8X]
-		// Problem
-		// e.g. mirror = 9, remove 3.
-		// step
-		// Mirror finalM = mirrors.get(index);
-		
 		// Get the last valid mirror, assuming STOPPED mirrors are at the end of the list
 		Mirror finalM = mirrors.get(valid - 1);
 		
@@ -142,22 +131,7 @@ public class RingTopology extends TopologyStrategy {
 		Link l = new Link(IDGenerator.getInstance().getNextID(), finalM, mirrors.get(0), simTime, props);
 
 		n.getLinks().add(l);
-		// Old links remain in the system until cleared in the next time step meaning the count is wrong for 
-	}
-
-
-	/* This function checks if the intended final index is  */
-	// This is not necassary as every mirror removed is in order and crashing does not remove mirrors
-	private Mirror checkFinal(int i, List<Mirror> mirrors) {
-		Mirror m = mirrors.get(i);
-		if (i == 0) {
-			return null;
-		}
-		if (m.getState() == Mirror.State.STOPPING) {
-			checkFinal(i-1, mirrors);
-		} else {
-			return m;
-		}
+		// Old links remain in the system until cleared in the next time step meaning that the count is inaccurate until removed
 	}
 
 	// Find the index of the last mirror in the list which is not STOPPING or STOPPED
@@ -165,8 +139,8 @@ public class RingTopology extends TopologyStrategy {
 	private int countValidMirrors(List<Mirror> mirrors) {
 		int count = 0;
 		for (Mirror m : mirrors) {
-			if ((m.getState() != Mirror.State.STOPPING ) || (m.getState() != Mirror.State.STOPPED)) {
-				count =+ 1;
+			if ((m.getState() != Mirror.State.STOPPING )) {
+				count++;
 			} else {
 				continue;
 			}
