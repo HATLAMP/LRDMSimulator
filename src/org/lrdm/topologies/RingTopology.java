@@ -37,11 +37,11 @@ public class RingTopology extends TopologyStrategy {
 
 	/**
 	 * This fucntion should only add one link if there are only two mirror.
-	 * If there are more it shutsdown the link between the final mirror and the root.
+	 * If there are more it shuts down the link between the final mirror and the root.
 	 * Creates all the new mirrors.
 	 * Adds a link between the old final Mirror and the start of the new Mirrors
 	 * Adds links between all the new mirrors.
-	 * Adds a link between the final new mirror and the root, reconnecting the cycle
+	 * Adds a link between the new final mirror and the root, reconnecting the cycle
 	 * Adds links to mirrors along the way.
 	 * Adds the final list of mirrors and links to the network
 	 * 
@@ -116,7 +116,6 @@ public class RingTopology extends TopologyStrategy {
 		// and so if new mirrors are stopped they may be contained within the already STOPPING mirrors
 
 
-
 		List<Mirror> mirrors = n.getMirrorsSortedById();
 		int valid = countValidMirrors(mirrors);
 		// Handle case when there are only two mirrors left
@@ -171,31 +170,22 @@ public class RingTopology extends TopologyStrategy {
 			Mirror sm = mirrors.get(0); // source mirror
 			Mirror tm = mirrors.get(1); // target mirror
 			Link l = new Link(IDGenerator.getInstance().getNextID(), sm, tm, simTime, props);
-			
-			sm.addLink(l);
-			tm.addLink(l);
 			links.add(l);
 			return links;
 		}
 
 		// If there are more than two mirrors then create a ring
 		int i;
-		for (i = 0; i < len-1; i++) {
+		for (i = 0; i < len-2; i++) {
 			Mirror sm = mirrors.get(i); // source mirror
 			Mirror tm = mirrors.get(i+1); // target mirror
 			Link l = new Link(IDGenerator.getInstance().getNextID(), sm, tm, simTime, props);
-			
-			sm.addLink(l);
-			tm.addLink(l);
 			links.add(l);
 		}
 		// Add final connection from the ending mirror to the starting mirror
 		Mirror sm = mirrors.get(len-1); // source mirror
 		Mirror tm = mirrors.get(0); // target -> Root mirror
 		Link l = new Link(IDGenerator.getInstance().getNextID(), sm, tm, simTime, props);
-				
-		sm.addLink(l);
-		tm.addLink(l);
 		links.add(l);
 		
 		return links;
@@ -228,9 +218,21 @@ public class RingTopology extends TopologyStrategy {
 	 * @param a the {@link Action} which might be executed
 	 * @return number of predicted total links
 	 */
-	public abstract int getPredictedNumTargetLinks(Action a) {
+	public int getPredictedNumTargetLinks(Action a) {
+        int m = a.getNetwork().getNumMirrors() ;
 
+		if(a instanceof MirrorChange mc) {
+            m = mc.getNewMirrors();
+        }
+
+		if (m == 2) return 1;
+		else if (m <= 1) return 0;
+		else return m;
+
+		// Mirror change take the new mirror target count and not the number of mirrors to be added or removed
 	}
 
-	public abstract void modifyNetworkAfterAddLink(Network network, Properties props, int timeStep);
+	public void modifyNetworkAfterAddLink(Network network, Properties props, int timeStep){
+		// TODO
+	}
 }
